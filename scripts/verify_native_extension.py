@@ -27,6 +27,7 @@ class Host(BaseHTTPRequestHandler):
         body = b"0000" if isVideo else b'<!doctype html><title>VidFino Reload fixture</title><video id="video" width="640" height="360" controls></video>'
         self.send_response(200)
         self.send_header("Content-Type", "video/mp4" if isVideo else "text/html")
+        self.send_header("Set-Cookie", "vidfino_fixture=only_for_test; HttpOnly; SameSite=Lax; Path=/")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -173,6 +174,14 @@ def main():
                 raise AssertionError("Capture did not recover after Reload")
             time.sleep(.05)
         evidence["captureAfterReload"] = True
+        deadline = time.monotonic()+8
+        while True:
+            reopenedPopup.evaluate("chrome.storage.session.get('bridgeHeaderSnapshots',data=>{window.__fixtureHeaderSeen=(data.bridgeHeaderSnapshots||[]).some(item=>item.url.endsWith('/public.mp4')&&item.headers.cookie?.includes('vidfino_fixture=only_for_test'))});true")
+            if reopenedPopup.evaluate("window.__fixtureHeaderSeen===true"):
+                break
+            assert time.monotonic()<deadline, "Observed HttpOnly session cookie was not captured from request headers"
+            time.sleep(.05)
+        evidence["observedSessionCookie"] = True
         evidence["afterReloadPopup"] = reopened
         evidence["passed"] = True
     finally:

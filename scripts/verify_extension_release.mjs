@@ -51,15 +51,19 @@ assert.equal(policy.isAllowedResource("https://example.com/video.mp4"),true);
 assert.equal(policy.isAllowedResource("https://notyoutube.com/video.mp4"),true);
 assert.throws(()=>policy.prepareDownloadTask({payload:{url:"https://a.googlevideo.com/video"}}),/storeUnsupported/);
 assert.deepEqual(policy.prepareDownloadTask({payload:{url:"https://example.com/video",headers:{Cookie:"secret",Authorization:"secret",referer:"https://example.com"},decryptionKeys:["secret"]}}),
-  {payload:{url:"https://example.com/video",headers:{referer:"https://example.com"}}});
+  {payload:{url:"https://example.com/video",headers:{Cookie:"secret",Authorization:"secret",referer:"https://example.com"}}});
 assert.deepEqual(policy.prepareDownloadTask({payload:{resources:[{url:"https://example.com/video",headers:{Cookie:"secret"}}]}}),
-  {payload:{resources:[{url:"https://example.com/video",headers:{}}]}});
+  {payload:{resources:[{url:"https://example.com/video",headers:{Cookie:"secret"}}]}});
 const cache = await load("background/resource-cache.ts",true);
-assert.deepEqual(cache.selectAllowedHeaders({Cookie:"secret",Authorization:"Bearer secret","X-Auth":"secret",referer:"https://example.com",accept:"video/mp4"}),
-  {referer:"https://example.com",accept:"video/mp4"});
+assert.deepEqual(cache.selectAllowedHeaders({Cookie:"secret",Authorization:"Bearer secret","X-Auth":"secret",referer:"https://example.com",accept:"video/mp4",host:"other.example",connection:"keep-alive"}),
+  {cookie:"secret",authorization:"Bearer secret","x-auth":"secret",referer:"https://example.com",accept:"video/mp4"});
 const social = await load("shared/social.ts",true);
-assert.deepEqual(await social.socialHeaders("https://www.facebook.com/reel/123",{referer:"https://example.com",Cookie:"secret",Authorization:"secret"}),{referer:"https://example.com"});
+assert.deepEqual(await social.socialHeaders("https://www.facebook.com/reel/123",{referer:"https://example.com",Cookie:"secret",Authorization:"secret"}),{referer:"https://example.com",Cookie:"secret",Authorization:"secret"});
 assert.equal(cookieReads,0);
+const browserSpec=await load("shared/browser.ts",true);
+assert.deepEqual(browserSpec.onSendHeadersExtraInfoSpec(),["requestHeaders","extraHeaders"]);
+assert.deepEqual(browserSpec.onResponseStartedExtraInfoSpec(),["responseHeaders","extraHeaders"]);
+assert.equal(policy.PRIVACY_CONSENT_KEY,"privacyConsentV2");
 
 // Both synchronous invalid-context throws and asynchronous messaging failures
 // must resolve safely, clean up once, and stop sending from old page scripts.
@@ -84,7 +88,8 @@ globalThis.chrome=previousChrome;
 // or sockets before consent; page-origin consent is rejected; extension consent activates.
 const event = () => ({listeners:[],addListener(fn){this.listeners.push(fn);}});
 for (const store of [false,true]) {
-  state={};
+  state=store?{privacyConsentV1:true}:{}; // Prior no-auth consent must not enable new Store capture.
+  const consentKey=store?"privacyConsentV2":"privacyConsentV1";
   const scripts=[], injections=[], sockets=[];
   const api={
     i18n:{getMessage:key=>key}, management:{getSelf:async()=>({installType:"normal"})},
@@ -119,10 +124,10 @@ for (const store of [false,true]) {
   await drain();assert.equal(state.bridgeHeaderSnapshots,undefined);
   const listener=api.runtime.onMessage.listeners[0];
   listener({type:"privacy_accept"},{id:"test-extension",url:"https://evil.example"},()=>{});
-  await drain();assert.equal(state.privacyConsentV1,undefined);
+  await drain();assert.equal(state[consentKey],undefined);
   const approved=await new Promise(resolve=>listener({type:"privacy_accept"},{id:"test-extension",url:api.runtime.getURL("popup.html")},resolve));
   assert.equal(approved.ok,true);await drain();
-  assert.equal(state.privacyConsentV1,true);
+  assert.equal(state[consentKey],true);
   assert.equal(scripts.length,store?1:2);
   assert.ok(injections.length>0);
   if(store){assert.ok(!scripts.flatMap(script=>script.js).some(file=>/cat-catch|probe/.test(file)));}
@@ -154,5 +159,6 @@ for(const folder of ["chromium","chromium-store"]){
     const files=await readdir(dir);assert.ok(!files.includes("catch-script")&&!files.includes("cat-catch-content-script.js")&&!files.includes("page-media-probe.js"));
   }
 }
-console.log(JSON.stringify({passed:true,queueRaces:true,queueRetryAndCapacity:true,storeCookieReads:cookieReads,
-  publicResourcePolicy:true,consentBeforeCapture:true,forgedConsentRejected:true,variants:2,productVersion:product.version}));
+console.log(JSON.stringify({passed:true,queueRaces:true,queueRetryAndCapacity:true,storeCookieStoreReads:cookieReads,
+  observedAuthHeadersPreserved:true,renewedStoreConsentRequired:true,storeResourcePolicy:true,
+  consentBeforeCapture:true,forgedConsentRejected:true,variants:2,productVersion:product.version}));

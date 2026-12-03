@@ -1,4 +1,4 @@
-import {IS_STORE_BUILD, PUBLIC_REQUEST_HEADERS} from "./distribution";
+import {IS_STORE_BUILD} from "./distribution";
 
 export function socialVideoUrl(value: string): boolean {
   try {
@@ -20,7 +20,8 @@ export function socialVideoUrl(value: string): boolean {
 
 // Called only after the user clicks Download; never added to capture-cache storage.
 export async function socialHeaders(url: string, headers: Record<string, string>): Promise<Record<string, string>> {
-  if (IS_STORE_BUILD) { return Object.fromEntries(Object.entries(headers).filter(([name]) => PUBLIC_REQUEST_HEADERS.has(name.toLowerCase()))); }
+  // Store uses headers already observed on real requests; never enumerate the cookie jar.
+  if (IS_STORE_BUILD) { return headers; }
   if (!socialVideoUrl(url)) { return headers; }
   const cookies = await chrome.cookies.getAll({url});
   const result = {...headers};

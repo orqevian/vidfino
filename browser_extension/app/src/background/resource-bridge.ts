@@ -246,7 +246,7 @@ export function createResourceBridge(options: {
         const size = Number.parseInt(value.split("/")[1] ?? "", 10);
         contentRangeSize = Number.isFinite(size) && size > 0 ? size : contentRangeSize;
         meta.supportsRange = true;
-      } else if (!IS_STORE_BUILD && name === "set-cookie") {
+      } else if (name === "set-cookie") {
         const pair = value.split(";", 1)[0]?.trim() ?? "";
         const eqIndex = pair.indexOf("=");
         if (eqIndex > 0 && eqIndex < pair.length - 1) {

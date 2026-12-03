@@ -1,4 +1,4 @@
-# VidFino Extension 1.0.1
+# VidFino Extension 1.0.2
 
 Local desktop companion for VidFino. Use VidFino 1.1.4 to display the correct
 desktop product version. Internal engine compatibility remains separate.
@@ -61,9 +61,11 @@ an older message cache until Reload.
 
 ## Store companion and privacy
 
-The separate Chrome Store ZIP excludes cookie access, authentication headers,
-YouTube routes and advanced interception/recording/key-discovery scripts. It is
-prepared for review, not submitted or approved. Do not upload the local ZIP.
+The separate Chrome Store ZIP uses webRequest + extraHeaders to retain observed
+Cookie/authentication headers for a selected download in the paired local app.
+It does not request the cookies permission or read the browser cookie store.
+YouTube routes and advanced interception/recording/key-discovery scripts remain
+excluded. It is prepared for review, not submitted or approved. Do not upload the local ZIP.
 Both editions require agreement before capture/page injection/pairing begins.
 Privacy policy: https://github.com/orqevian/vidfino/blob/main/PRIVACY.md
 Waiting downloads are serialized, retried and limited to 100 per browser session.
@@ -79,3 +81,15 @@ New tasks are preserved when a queue flush is already running.
 - Reload existing video tabs once after updating from an older extension to
   remove scripts that were already running before this fix.
 - Desktop 1.1.4 remains compatible; product versions do not have to match.
+
+## 1.0.2 observed download headers
+
+- Store capture uses webRequest + extraHeaders, as in the inspected official
+  Ghost companion 2.3.5 package, retaining needed Cookie/Set-Cookie/Authorization
+  headers from actual requests without reading the cookie store.
+- A new Store privacy agreement is required before enabling this changed data
+  handling. Previous no-auth consent is not silently reused. Local consent stays unchanged.
+- Data goes to the paired local app; no VidFino processing server or analytics.
+- Store permission declarations now explicitly cover authentication information.
+- Site/source restrictions still apply; this does not guarantee every Facebook
+  video, Reel or Story can be downloaded. Store approval is not guaranteed.

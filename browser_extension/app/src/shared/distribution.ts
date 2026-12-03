@@ -1,7 +1,8 @@
 declare const __VIDFINO_STORE__: boolean;
 export const IS_STORE_BUILD = typeof __VIDFINO_STORE__ !== "undefined" && __VIDFINO_STORE__;
-export const PRIVACY_CONSENT_KEY = "privacyConsentV1";
-export const PUBLIC_REQUEST_HEADERS = new Set(["accept", "accept-language", "referer", "user-agent"]);
+// Store 1.0.2 starts handling observed authentication headers. An earlier
+// agreement explicitly excluded those, so require a new, informed agreement.
+export const PRIVACY_CONSENT_KEY = IS_STORE_BUILD ? "privacyConsentV2" : "privacyConsentV1";
 
 export function prepareDownloadTask(task: Record<string, unknown>): Record<string, unknown> {
   if (!IS_STORE_BUILD || !task.payload || typeof task.payload !== "object") { return task; }
@@ -12,9 +13,6 @@ export function prepareDownloadTask(task: Record<string, unknown>): Record<strin
       }
     }
     const {decryptionKeys: _keys, ...result} = resource;
-    if (result.headers && typeof result.headers === "object") {
-      result.headers = Object.fromEntries(Object.entries(result.headers).filter(([name]) => PUBLIC_REQUEST_HEADERS.has(name.toLowerCase())));
-    }
     return result;
   };
   const payload = clean(task.payload as Record<string, unknown>);
@@ -22,7 +20,8 @@ export function prepareDownloadTask(task: Record<string, unknown>): Record<strin
   return {...task, payload};
 }
 
-// The Store companion handles public resources only. Enforce this at capture and send.
+// Preserve Store resource restrictions at capture and send. Authentication
+// headers observed for supported requests are retained after explicit consent.
 export function isAllowedResource(url: string): boolean {
   if (!IS_STORE_BUILD) { return /^(https?:|blob:)/i.test(url); }
   try {

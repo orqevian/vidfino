@@ -18,12 +18,19 @@ Both editions handle website and resource URLs, page titles, resource type and
 size, basic request details, download/task status and extension preferences.
 URLs may themselves contain access tokens or other sensitive information.
 
-**Store companion:** intended for publicly accessible resources. It does not
-request the cookies permission, read browser cookies, or retain/forward Cookie,
-Authorization or arbitrary custom authentication headers. YouTube download
-routes, key discovery, recording and advanced page interception tools are not
-included. This is a technical limit of the extension, not a guarantee that every
-resource on a website is public or legally downloadable.
+**Store companion:** reads request and response headers through Chrome's
+webRequest API, including extraHeaders. Headers can include Cookie, Set-Cookie,
+Authorization and site-specific authentication information observed on actual
+requests. Necessary download headers are retained temporarily and passed to the
+paired local desktop app for the selected download. It does not request the
+cookies permission or enumerate the browser cookie store with chrome.cookies.
+YouTube download routes, key discovery, recording and advanced page interception
+tools are not included. Having a link or session does not guarantee that a
+resource is accessible, supported or legally downloadable.
+
+Store 1.0.2 asks for a new agreement before handling authentication headers,
+even if an earlier Store build was already enabled. The earlier agreement
+explicitly excluded these headers and does not authorize the changed handling.
 
 **Local edition:** request headers can include cookies, authorization tokens and
 other access information required by the source. On a user-triggered download
@@ -55,8 +62,8 @@ In Chrome, captured resources, short-lived header snapshots and up to 100 waitin
 downloads use browser session storage. Header snapshots expire after two minutes
 when accessed; other session data is removed when the browser session ends.
 Successful handoffs are removed from the waiting queue; failed handoffs remain
-for retry during that session. Queued requests may contain sensitive URLs and,
-in the local edition, authentication headers.
+for retry during that session. Queued requests may contain sensitive URLs and
+authentication headers in either edition.
 
 Preferences, privacy agreement and pairing credentials use extension local
 storage and persist across browser restarts. Browser-managed storage is not

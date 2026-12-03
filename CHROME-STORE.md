@@ -4,17 +4,19 @@ Status: packaged for review preparation, not submitted or approved.
 
 ## Artifact and single purpose
 
-Use **VidFino-Chrome-Store-1.0.1.zip**, built from `chromium-store`.
+Use **VidFino-Chrome-Store-1.0.2.zip**, built from `chromium-store`.
 Do not upload the local extension ZIP or the desktop's bundled extension.
 
 Single purpose: connect Chrome to the user's VidFino desktop app on the same
-computer to hand off public file/media downloads and display their status.
+computer to hand off authorized file/media downloads and display their status.
 The desktop app must be installed and running. The extension is not a cloud
 downloader and does not grant access to restricted content.
 
-The Store edition excludes cookie access, forwarding authentication headers,
-YouTube download routes, key discovery, recording and advanced interception
-scripts. The local edition remains a separate, clearly labelled download.
+The Store edition observes network headers with webRequest + extraHeaders,
+including cookies/authentication headers required to repeat a selected download
+in the paired local app. It does not request the cookies permission or use
+chrome.cookies to read the cookie store. YouTube download routes, key discovery,
+recording and advanced interception scripts remain excluded.
 
 ## Permission justifications
 
@@ -27,7 +29,7 @@ scripts. The local edition remains a separate, clearly labelled download.
 | `sidePanel` | Offer the same companion UI in Chrome's side panel. |
 | `storage` | Consent/preferences/pairing locally; capture data and queue in session storage. |
 | `webNavigation` | Clear per-tab captures on navigation and manage current-page context. |
-| `webRequest` | Detect public file/media responses and basic request metadata. |
+| `webRequest` | Detect file/media requests and retain needed request/response headers (including Cookie/Set-Cookie/Authorization via extraHeaders) for local download handoff. |
 | `http://*/*`, `https://*/*` | Continuous resource discovery and download handoff on user-visited websites, described in the consent UI. No file:// or other schemes. |
 
 The Store edition does not request `cookies`, `tabs` or `declarativeNetRequest`.
@@ -40,11 +42,15 @@ different capture workflow, not merely changing the manifest.
 Public privacy URL:
 https://github.com/orqevian/vidfino/blob/main/PRIVACY.md
 
-Report the actual handling of web history/activity (visited resource/page URLs),
-website content/metadata and download-related activity, even though it stays
-local. Do not certify "no user data handled". The desktop task list can also
+Report the actual handling of authentication information (cookies/tokens), web
+history/activity (visited resource/page URLs), website content/metadata and
+download-related activity, even though it stays local. Do not certify "no user
+data handled" or "no authentication information". The desktop task list can also
 contain private paths, names and URLs. Review every current Dashboard category
 against actual behavior before signing the declarations.
+
+Store 1.0.2 requires a fresh in-product agreement before this header handling;
+the no-auth agreement in older builds is deliberately not reused.
 
 No advertising, analytics, sale or unrelated use. No remotely hosted executable
 code. All scripts are packaged. Thumbnail images can load from source hosts.
@@ -75,5 +81,5 @@ implemented.
 - Submit through the developer Dashboard and address review feedback.
 
 Build: `npm ci --prefix browser_extension/app`, then `npm run build:store --prefix
-browser_extension/app`. An initial Store submission may use this patched 1.0.1 version;
+browser_extension/app`. An initial Store submission may use this 1.0.2 version;
 later Store uploads must increase the extension version.

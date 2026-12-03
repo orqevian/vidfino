@@ -1,5 +1,3 @@
-import {IS_STORE_BUILD} from "./distribution";
-
 export type ExtensionBrowserTarget = "chromium" | "firefox";
 
 const REQUEST_HEADERS = "requestHeaders" as chrome.webRequest.OnSendHeadersOptions;
@@ -28,13 +26,13 @@ export function extensionBrowserTarget(): ExtensionBrowserTarget {
 }
 
 export function onSendHeadersExtraInfoSpec(): chrome.webRequest.OnSendHeadersOptions[] {
-  return IS_STORE_BUILD || extensionBrowserTarget() === "firefox"
+  return extensionBrowserTarget() === "firefox"
     ? [REQUEST_HEADERS]
     : [REQUEST_HEADERS, EXTRA_HEADERS];
 }
 
 export function onResponseStartedExtraInfoSpec(): chrome.webRequest.OnResponseStartedOptions[] {
-  return IS_STORE_BUILD || extensionBrowserTarget() === "firefox"
+  return extensionBrowserTarget() === "firefox"
     ? [RESPONSE_HEADERS]
     : [RESPONSE_HEADERS, EXTRA_HEADERS];
 }

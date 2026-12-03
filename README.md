@@ -3,7 +3,7 @@
 <p align="center">A Windows download manager with a browser companion that works on your computer.</p>
 <p align="center">
   <a href="https://github.com/orqevian/vidfino/releases/latest">Download for Windows</a> ·
-  <a href="https://github.com/orqevian/vidfino/releases/tag/extension-v1.0.1">Browser companion</a> ·
+  <a href="https://github.com/orqevian/vidfino/releases/tag/extension-v1.0.2">Browser companion</a> ·
   <a href="https://vidfino.com">Website</a> ·
   <a href="https://github.com/orqevian/vidfino/issues">Support</a>
 </p>
@@ -34,7 +34,7 @@ access to private, paid, DRM-protected or otherwise restricted content.
 
 1. Download the complete **Windows x64 ZIP** from [Releases](https://github.com/orqevian/vidfino/releases/latest).
 2. Extract it to a folder and run **VidFino.exe**. Keep the supporting files together.
-3. Download/extract the [browser companion](https://github.com/orqevian/vidfino/releases/tag/extension-v1.0.1).
+3. Download/extract the [browser companion](https://github.com/orqevian/vidfino/releases/tag/extension-v1.0.2).
 4. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**,
    and select the extension folder containing `manifest.json`.
 5. Open the extension, review its privacy notice, then choose **Agree and continue**.
@@ -50,7 +50,8 @@ and **has not been submitted or approved**. A ZIP filename does not mean Store a
 | Intended installation | Load unpacked | Future Chrome Web Store review |
 | Download destination | Paired desktop app | Paired desktop app |
 | Public file/media handoff and images | Yes, when supported | Yes, when supported |
-| Browser cookies/authentication headers | May forward to local app for a requested download | Not read or forwarded |
+| Observed Cookie/authentication request headers | Forward to local app when needed for a requested download | Forward to local app when needed for a requested download |
+| Direct cookie-store API | May read site cookies for supported social downloads | Not requested; uses observed network headers |
 | YouTube download routes | Available subject to source restrictions and download rights | Excluded |
 | Advanced interception/recording/key discovery | Included from upstream; use only with authorization | Not included |
 | Consent notice and offline privacy policy | Included | Included |

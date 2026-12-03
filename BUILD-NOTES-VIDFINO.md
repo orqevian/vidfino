@@ -4,6 +4,16 @@ Prepared locally on 2026-12-03. Product version 1.1.4, engine compatibility
 version 4.6.2, bundled extension 1.0.0. No Store submission performed.
 Public source: https://github.com/orqevian/vidfino (desktop and extension only).
 
+## Standalone companion 1.0.2
+
+- Restore observed authentication headers in the Store build through webRequest
+  + extraHeaders. Retain needed Cookie/Set-Cookie/Authorization values for the
+  paired local app without requesting cookies or calling chrome.cookies.
+- Store data handling requires a new privacy agreement; the old no-auth
+  agreement does not enable capture after upgrade. Local agreement is unchanged.
+- Update privacy policy, UI disclosure and Store authentication-data declarations.
+- Native popup/Reload fixes remain in place. Desktop stays at 1.1.4.
+
 ## Standalone companion 1.0.1
 
 - Fix native action popup sizing: the former viewport caps could shrink the
