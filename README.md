@@ -37,7 +37,7 @@ access to private, paid, DRM-protected or otherwise restricted content.
 3. Download/extract the [browser companion](https://github.com/orqevian/vidfino/releases/tag/extension-v1.0.0).
 4. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**,
    and select the `VidFino-Extension-1.0.0` folder containing `manifest.json`.
-5. Open the extension, review its privacy notice, then choose **Agree and enable**.
+5. Open the extension, review its privacy notice, then choose **Agree and continue**.
 6. Select the connection status, choose **Pair app**, and approve the request in VidFino.
 
 The Windows build is unsigned. The Chrome Store companion is prepared separately
