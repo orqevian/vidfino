@@ -6,6 +6,7 @@ import type {
 } from "./shared/types";
 import type {PopupCommand} from "./shared/popup-protocol";
 import {socialHeaders} from "./shared/social";
+import {IS_STORE_BUILD, isAllowedResource, prepareDownloadTask, PRIVACY_CONSENT_KEY} from "./shared/distribution";
 import {createDesktopBridge} from "./background/desktop-bridge";
 import {createFeatureBridge} from "./background/feature-bridge";
 import {createMediaBridge} from "./background/media-bridge";
@@ -31,6 +32,41 @@ import {domainFromUrl} from "./shared/utils";
 import {loadBaseIcons, updateIconForTasks} from "./background/icon-progress";
 import {enqueue, flush, pendingCount} from "./background/task-queue";
 
+let hasPrivacyConsent = false;
+let isActivated = false;
+
+async function activateCapture(): Promise<void> {
+  if (!hasPrivacyConsent || isActivated) { return; }
+  isActivated = true;
+  try {
+    const registered = await chrome.scripting.getRegisteredContentScripts();
+    const ownIds = registered.filter(script => ["vidfino-page", "vidfino-probe"].includes(script.id)).map(script => script.id);
+    if (ownIds.length) { await chrome.scripting.unregisterContentScripts({ids: ownIds}); }
+    const scripts: chrome.scripting.RegisteredContentScript[] = [{
+      id: "vidfino-page", matches: ["http://*/*", "https://*/*"], allFrames: true,
+      js: IS_STORE_BUILD ? ["content-script.js", "page-media-overlay.js"]
+        : ["cat-catch-content-script.js", "content-script.js", "page-media-overlay.js"],
+      runAt: "document_idle", persistAcrossSessions: false,
+      excludeMatches: IS_STORE_BUILD ? ["*://*.youtube.com/*", "*://youtu.be/*", "*://*.youtube-nocookie.com/*", "*://*.googlevideo.com/*"] : [],
+    }];
+    if (!IS_STORE_BUILD) {
+      scripts.push({id: "vidfino-probe", matches: ["http://*/*", "https://*/*"],
+        js: ["page-media-probe.js"], world: "MAIN", runAt: "document_start",
+        allFrames: true, persistAcrossSessions: false});
+    }
+    await chrome.scripting.registerContentScripts(scripts);
+    if (!IS_STORE_BUILD) { await featureBridge.loadPersistentState(); }
+    await resourceBridge.loadPersistentState();
+    const activeTabId = await resourceBridge.currentTabId();
+    if (activeTabId != null) { void injectMediaButton(activeTabId); }
+    void desktopBridge.connect();
+    desktopBridge.setupReconnectAlarm();
+  } catch (error) {
+    isActivated = false;
+    throw error;
+  }
+}
+
 function parseExtensions(raw: string): Set<string> {
   const result = new Set<string>();
   for (const part of raw.split(",")) {
@@ -41,11 +77,17 @@ function parseExtensions(raw: string): Set<string> {
 }
 
 async function flushQueue(): Promise<void> {
-  const results = await flush((payload) => desktopBridge.sendRequest<CommandResult>(payload));
+  const results = await flush((payload) => desktopBridge.sendRequest<CommandResult>(prepareDownloadTask(payload)));
   await openActionPopup(...results);
 }
 
 async function sendTaskOrEnqueue<T extends CommandResult>(payload: Record<string, unknown>, timeoutMs?: number): Promise<T> {
+  if (!hasPrivacyConsent) { throw new Error(chrome.i18n.getMessage("privacyRequired")); }
+  payload = prepareDownloadTask(payload);
+  const resource = payload.payload as Record<string, unknown> | undefined;
+  if (resource && [resource.url, resource.pageUrl].some(url => typeof url === "string" && url && !isAllowedResource(url))) {
+    return {ok: false, message: chrome.i18n.getMessage("storeUnsupported")} as T;
+  }
   if (desktopBridge.isReady()) {
     try {
       return await desktopBridge.sendRequest<T>(payload, timeoutMs);
@@ -119,17 +161,17 @@ function toImageFilename(url: string): string {
 }
 
 async function injectMediaButton(tabId: number) {
-  if (!isMediaButtonEnabled) {
+  if (!hasPrivacyConsent || !isMediaButtonEnabled) {
     return;
   }
   const tab = await findTab(tabId);
-  if (!tab?.url || !/^https?:/i.test(tab.url)) {
+  if (!tab?.url || !isAllowedResource(tab.url)) {
     return;
   }
 
   try {
     await chrome.scripting.executeScript({
-      files: ["page-media-overlay.js"],
+      files: ["content-script.js", "page-media-overlay.js"],
       injectImmediately: false,
       target: { tabId, allFrames: true },
     });
@@ -201,6 +243,7 @@ async function buildPopupState(options: {
 
 async function setupBackground() {
   const localState = await loadLocalState<{
+    [PRIVACY_CONSENT_KEY]: boolean;
     [SHOULD_TAKE_DOWNLOADS_KEY]: boolean;
     [IS_MEDIA_BUTTON_ENABLED_KEY]: boolean;
     [MIN_TAKE_SIZE_KB_KEY]: number;
@@ -208,6 +251,7 @@ async function setupBackground() {
     [SKIP_EXTENSIONS_KEY]: string;
     [SKIP_DOMAINS_KEY]: string[];
   }>({
+    [PRIVACY_CONSENT_KEY]: false,
     [SHOULD_TAKE_DOWNLOADS_KEY]: true,
     [IS_MEDIA_BUTTON_ENABLED_KEY]: true,
     [MIN_TAKE_SIZE_KB_KEY]: 0,
@@ -222,6 +266,7 @@ async function setupBackground() {
   shouldTakeUnknownSize = Boolean(localState[SHOULD_TAKE_UNKNOWN_SIZE_KEY] ?? true);
   skipExtensions = parseExtensions(String(localState[SKIP_EXTENSIONS_KEY] ?? ""));
   skipDomains = new Set(localState[SKIP_DOMAINS_KEY] ?? []);
+  hasPrivacyConsent = localState[PRIVACY_CONSENT_KEY] === true;
 
   try {
     const selfInfo = await chrome.management.getSelf();
@@ -232,15 +277,7 @@ async function setupBackground() {
 
   await loadBaseIcons();
   await desktopBridge.loadPersistentState();
-  await resourceBridge.loadPersistentState();
-  await featureBridge.loadPersistentState();
-  const activeTabId = await resourceBridge.currentTabId();
-  if (activeTabId != null) {
-    void injectMediaButton(activeTabId);
-  }
-
-  void desktopBridge.connect();
-  desktopBridge.setupReconnectAlarm();
+  await activateCapture();
 }
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -259,6 +296,7 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.contextMenus.onClicked.addListener((info) => {
   void (async () => {
     await ready;
+    if (!hasPrivacyConsent) { await chrome.action.openPopup(); return; }
     const url = info.linkUrl || info.srcUrl || info.pageUrl;
     if (!url) { return; }
     const draft = info.menuItemId === "gd-save-as";
@@ -275,7 +313,7 @@ chrome.contextMenus.onClicked.addListener((info) => {
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  void ready.then(() => desktopBridge.onReconnectAlarm(alarm));
+  void ready.then(() => { if (hasPrivacyConsent) { desktopBridge.onReconnectAlarm(alarm); } });
 });
 
 chrome.runtime.onConnect.addListener((port) => {
@@ -310,11 +348,13 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 chrome.tabs.onActivated.addListener((activeInfo) => {
+  if (!hasPrivacyConsent) { return; }
   void resourceBridge.setLastActiveTab(activeInfo.tabId);
   void injectMediaButton(activeInfo.tabId);
 });
 
 chrome.windows.onFocusChanged.addListener((windowId) => {
+  if (!hasPrivacyConsent) { return; }
   if (windowId === chrome.windows.WINDOW_ID_NONE) {
     return;
   }
@@ -332,8 +372,9 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 
 chrome.webNavigation.onCommitted.addListener((details) => {
+  if (!hasPrivacyConsent) { return; }
   resourceBridge.onNavigationCommitted(details);
-  featureBridge.onNavigationCommitted(details);
+  if (!IS_STORE_BUILD) { featureBridge.onNavigationCommitted(details); }
 });
 
 chrome.webNavigation.onCompleted.addListener((details) => {
@@ -351,7 +392,8 @@ chrome.webNavigation.onCompleted.addListener((details) => {
 chrome.webRequest.onSendHeaders.addListener(
   (details) => {
     // CORS preflight shares the media URL; its access-control-request-* headers would merge into the snapshot.
-    if (details.method === "OPTIONS") { return; }
+    if (!hasPrivacyConsent || details.method === "OPTIONS" || !isAllowedResource(details.url)
+      || (IS_STORE_BUILD && details.initiator && !isAllowedResource(details.initiator))) { return; }
     resourceBridge.onRequestHeaders(details);
   },
   { urls: ["<all_urls>"] },
@@ -360,7 +402,8 @@ chrome.webRequest.onSendHeaders.addListener(
 
 chrome.webRequest.onResponseStarted.addListener(
   (details) => {
-    if (details.method === "OPTIONS") { return; }
+    if (!hasPrivacyConsent || details.method === "OPTIONS" || !isAllowedResource(details.url)
+      || (IS_STORE_BUILD && details.initiator && !isAllowedResource(details.initiator))) { return; }
     void resourceBridge.captureNetworkResource(details);
   },
   { urls: ["<all_urls>"] },
@@ -397,7 +440,8 @@ async function takeBrowserDownload(
     const finalUrl = downloadItem.finalUrl || downloadItem.url;
     await ready;
 
-    if (!shouldTakeDownloads || !/^https?:/i.test(finalUrl)) {
+    if (!hasPrivacyConsent || !shouldTakeDownloads || !isAllowedResource(finalUrl)
+      || (IS_STORE_BUILD && downloadItem.referrer && !isAllowedResource(downloadItem.referrer))) {
       return;
     }
 
@@ -435,7 +479,8 @@ async function takeBrowserDownload(
 }
 
 function sendReply(sendResponse: (response?: unknown) => void, response: Promise<unknown>) {
-  void response.then(sendResponse);
+  void response.then(sendResponse).catch(error => sendResponse({ok: false,
+    message: error instanceof Error ? error.message : chrome.i18n.getMessage("errorConnectionFailed")}));
   return true;
 }
 
@@ -505,6 +550,7 @@ async function runPopupCommand(command: PopupCommand): Promise<PopupState | Comm
     case "popup_merge_resources":
       return resourceBridge.mergeResources(command.resourceIds);
     case "popup_toggle_feature":
+      if (IS_STORE_BUILD) { return {ok: false, message: chrome.i18n.getMessage("storeUnsupported")}; }
       try {
         const infoMessage = await featureBridge.toggleFeature(command.feature, command.tabId);
         return { ok: true, message: infoMessage };
@@ -555,6 +601,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return;
   }
 
+  if (message.type === "privacy_accept") {
+    if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(""))) { return; }
+    return sendReply(sendResponse, (async () => {
+      await ready;
+      await chrome.storage.local.set({[PRIVACY_CONSENT_KEY]: true});
+      hasPrivacyConsent = true;
+      await activateCapture();
+      return {ok: true};
+    })());
+  }
+  if (!hasPrivacyConsent) {
+    sendResponse({ok: false, message: chrome.i18n.getMessage("privacyRequired")});
+    return false;
+  }
+  if (IS_STORE_BUILD && sender.tab?.url && !isAllowedResource(sender.tab.url)) { return; }
+
   if (message.Message === "addMedia" && typeof message.url === "string") {
     void resourceBridge.capturePageResource(sender, {
       url: message.url,
@@ -568,6 +630,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.Message === "popupAddKey" && typeof message.data === "string") {
+    if (IS_STORE_BUILD) { return; }
     const tabId = sender.tab?.id;
     if (tabId) { resourceBridge.addKey(tabId, message.data); }
     return;
@@ -583,6 +646,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === "bridge_page_command") {
+    if (IS_STORE_BUILD) { return; }
     void featureBridge.onBridgeScriptCommand(message.payload, sender);
     sendResponse({ ok: true });
     return true;

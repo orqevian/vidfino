@@ -1,8 +1,29 @@
-# VidFino 1.1.3 - Windows x64
+# VidFino 1.1.4 - Windows x64
 
-Prepared locally on 2026-12-03. Product version 1.1.3, engine compatibility
+Prepared locally on 2026-12-03. Product version 1.1.4, engine compatibility
 version 4.6.2, bundled extension 1.0.0. No Store submission performed.
 Public source: https://github.com/orqevian/vidfino (desktop and extension only).
+
+## 1.1.4 changes
+
+- product.json centralizes product, extension and engine compatibility versions.
+- Pairing and CLI expose the VidFino version, not the engine version.
+- EN/VI pairing help uses the current brand; Images uses a custom Dropdown.
+- Waiting-queue mutations are serialized; concurrent tasks and failed sends survive.
+- Explicit privacy agreement precedes capture, page scripts and pairing.
+- Separate Store build excludes cookie access, sensitive headers, YouTube routes
+  and advanced/key-discovery assets. Store submission has not been performed.
+- See CHROME-STORE.md for permission declarations and transport review limits.
+
+Current verification:
+- 61 focused Python tests and TypeScript checks passed.
+- Queue concurrency/retry/capacity tests and consent-before-capture checks passed
+  for both variants, including a simulated service-worker restart.
+- Store headers/cookies/domain restrictions and artifact contents passed.
+- Eight Chromium popup fixture cases passed across EN/VI, light/dark and
+  320/440 px: consent, custom Images dropdown and desktop version labels.
+- Source Qt smoke and isolated compiled download checksum passed. The compiled
+  handshake and CLI both reported desktop product version 1.1.4.
 
 ## Source and licenses
 
@@ -58,6 +79,6 @@ Public source: https://github.com/orqevian/vidfino (desktop and extension only).
 The build is unsigned. Corresponding source and license notices are required for
 public distribution. See README-VIDFINO.md and THIRD-PARTY-NOTICES.md.
 
-The prior 1.1.2 package passed the isolated CLI/download smoke. The 1.1.3
+The prior 1.1.3 package passed the isolated CLI/download smoke. The 1.1.4
 package must pass the same smoke before archiving; measurements are recorded
 locally in verification/packaged-smoke.json.

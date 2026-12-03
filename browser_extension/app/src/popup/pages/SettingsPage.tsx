@@ -510,8 +510,9 @@ export function SettingsPage({
         <Body1Strong>{chrome.i18n.getMessage("about")}</Body1Strong>
         <div className={styles.versionRow}>{chrome.i18n.getMessage("extensionVersionInfo", [EXTENSION_VERSION])}</div>
         <div className={styles.versionRow}>{chrome.i18n.getMessage("installMethodInfo", [installLabel()])}</div>
-        <div className={styles.versionRow}>{chrome.i18n.getMessage("desktopVersionInfo", [desktopVersion || chrome.i18n.getMessage("notConnected")])}</div>
+        <div className={styles.versionRow}>{chrome.i18n.getMessage("desktopVersionInfo", [desktopVersion === "4.6.2" ? chrome.i18n.getMessage("desktopLegacyVersion") : desktopVersion || chrome.i18n.getMessage("notConnected")])}</div>
         <a className={styles.link} href="https://vidfino.com" target="_blank" rel="noreferrer">vidfino.com ↗</a>
+        <a className={styles.link} href={chrome.runtime.getURL("PRIVACY.html")} target="_blank" rel="noreferrer">{chrome.i18n.getMessage("privacyPolicy")} ↗</a>
         <a className={styles.link} href="https://github.com/orqevian/vidfino" target="_blank" rel="noreferrer">
           GitHub · orqevian/vidfino ↗
         </a>

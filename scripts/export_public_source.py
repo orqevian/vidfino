@@ -15,7 +15,8 @@ ROOT_FILES = {"LICENSE", "LICENSES.html", "THIRD-PARTY-NOTICES.md", "README.md",
     "README-VIDFINO.md", "README-UPSTREAM.md", "BUILD-NOTES-VIDFINO.md",
     "Morrow-Fetch.py", "Morrow-Fetch-Guide.html", "pyproject.toml", "uv.lock",
     "versions.json", ".python-version", ".gitignore", ".gitattributes", ".gitmodules",
-    "browser_extension/README-VIDFINO.md"}
+    "browser_extension/README-VIDFINO.md", "PRIVACY.md", "PRIVACY.html",
+    "CHROME-STORE.md", "product.json"}
 SECRET_PATTERNS = {
     "private_key": rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----",
     "github_token": rb"(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})",

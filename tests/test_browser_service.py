@@ -8,7 +8,7 @@ import websockets
 from websockets.protocol import State
 
 from app.config.cfg import cfg
-from app.config.constants import LATEST_EXTENSION_VERSION, VERSION
+from app.config.constants import LATEST_EXTENSION_VERSION, MORROW_VERSION
 from app.config.paths import APP_DATA_DIR
 from app.models.task import Task, TaskStatus
 from app.services.browser_service import PROTOCOL_VERSION, PairRequest
@@ -77,7 +77,7 @@ async def test_open_with_right_token(browser):
         await waitUntil(lambda: "connectionChanged" in browser.events)
         assert browser.service.connectionSummary == ("normal", "2.2.0")
 
-    assert (ack["type"], ack["protocolVersion"], ack["appVersion"]) == ("hello_ack", PROTOCOL_VERSION, VERSION)
+    assert (ack["type"], ack["protocolVersion"], ack["appVersion"]) == ("hello_ack", PROTOCOL_VERSION, MORROW_VERSION)
 
 
 async def test_open_with_wrong_token_is_refused(browser):

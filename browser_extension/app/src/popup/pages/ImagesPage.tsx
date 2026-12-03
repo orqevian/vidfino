@@ -1,4 +1,4 @@
-import {Badge, Button, Caption1, Card, makeStyles, Select, Slider} from "@fluentui/react-components";
+import {Badge, Button, Caption1, Card, Dropdown, Option, makeStyles, Slider} from "@fluentui/react-components";
 import {
     ArrowDownloadRegular,
     ArrowSortDownRegular,
@@ -31,6 +31,7 @@ const useStyles = makeStyles({
     display: "flex",
     alignItems: "center",
     gap: "8px",
+    flexWrap: "wrap",
   },
   toolbarSpacer: {
     flex: 1,
@@ -267,16 +268,18 @@ export function ImagesPage({
           {isScanning ? chrome.i18n.getMessage("scanning") : chrome.i18n.getMessage("rescan")}
         </Button>
         <div className={styles.toolbarSpacer} />
-        <Select
+        <Dropdown
           className={styles.sortSelect}
           size="small"
-          value={sortField}
-          onChange={(_e, data) => setSortField(data.value as SortField)}
+          aria-label={chrome.i18n.getMessage("imageSortLabel")}
+          selectedOptions={[sortField]}
+          value={chrome.i18n.getMessage(sortField === "area" ? "sortByArea" : sortField === "width" ? "sortByWidth" : "sortByHeight")}
+          onOptionSelect={(_e, data) => { if (data.optionValue) setSortField(data.optionValue as SortField); }}
         >
-          <option value="area">{chrome.i18n.getMessage("sortByArea")}</option>
-          <option value="width">{chrome.i18n.getMessage("sortByWidth")}</option>
-          <option value="height">{chrome.i18n.getMessage("sortByHeight")}</option>
-        </Select>
+          <Option value="area">{chrome.i18n.getMessage("sortByArea")}</Option>
+          <Option value="width">{chrome.i18n.getMessage("sortByWidth")}</Option>
+          <Option value="height">{chrome.i18n.getMessage("sortByHeight")}</Option>
+        </Dropdown>
         <Button
           appearance="subtle"
           icon={sortDirection === "desc" ? <ArrowSortDownRegular /> : <ArrowSortUpRegular />}

@@ -29,7 +29,7 @@ def main():
         shutil.copy2(path, iconsDir / path.name)
     for name in ("logo.ico", "favicon.ico", "vidfino-mark.svg"):
         shutil.copy2(ROOT / "app/assets" / name, iconsDir / name)
-    for name in ("LICENSE", "LICENSES.html", "README-VIDFINO.md", "THIRD-PARTY-NOTICES.md", "Morrow-Fetch-Guide.html", "BUILD-NOTES-VIDFINO.md"):
+    for name in ("product.json", "PRIVACY.md", "PRIVACY.html", "LICENSE", "LICENSES.html", "README-VIDFINO.md", "THIRD-PARTY-NOTICES.md", "Morrow-Fetch-Guide.html", "BUILD-NOTES-VIDFINO.md"):
         shutil.copy2(ROOT / name, OUTPUT / name)
     (OUTPUT / "MorrowFetch").mkdir(exist_ok=True)
     (OUTPUT / "MorrowFetch/.portable").write_text("VidFino portable data directory (legacy folder name retained for compatibility).\n")

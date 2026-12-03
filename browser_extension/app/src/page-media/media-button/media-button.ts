@@ -6,6 +6,7 @@
  */
 import {findMediaAtPoint, mediaRect} from "./active-media";
 import {socialVideoUrl} from "../../shared/social";
+import {IS_STORE_BUILD, isAllowedResource} from "../../shared/distribution";
 import type {VideoSessionState} from "../types";
 import {MEDIA_BUTTON_STYLE_KEY, type MediaButtonStyle} from "../../shared/types";
 
@@ -34,6 +35,7 @@ const DISMISS_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="cu
 
 (function installMorrowFetchMediaButton() {
   if (window.MorrowFetchMediaButton?.installed) { return; }
+  if (IS_STORE_BUILD && !isAllowedResource(location.href)) { return; }
   if (!globalThis.chrome?.runtime?.sendMessage) { return; }
 
   const host = document.createElement("gd-media-button");

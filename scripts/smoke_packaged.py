@@ -19,8 +19,8 @@ from websockets.sync.client import connect
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from app.config.constants import MORROW_VERSION
-RELEASE = ROOT / f"releases/VidFino-{MORROW_VERSION}-Windows-x64"
+from app.config.constants import MORROW_VERSION, LATEST_EXTENSION_VERSION
+RELEASE = Path(os.environ.get("VIDFINO_SMOKE_RELEASE", str(ROOT / f"releases/VidFino-{MORROW_VERSION}-Windows-x64")))
 EVIDENCE = ROOT / "verification"
 EVIDENCE.mkdir(exist_ok=True)
 payload = bytes(range(256)) * 12288
@@ -100,8 +100,11 @@ def main():
         with connect(f'ws://127.0.0.1:{config["Browser"]["Port"]}', proxy=None, open_timeout=5) as ws:
             ws.send(json.dumps({"type": "hello", "protocolVersion": 2,
                 "token": config["Browser"]["BrowserExtensionPairToken"],
-                "extensionVersion": "2.3.9", "installType": "development"}))
-            assert json.loads(ws.recv(timeout=5))["type"] == "hello_ack"
+                "extensionVersion": LATEST_EXTENSION_VERSION, "installType": "development"}))
+            hello = json.loads(ws.recv(timeout=5))
+            assert hello["type"] == "hello_ack"
+            result["desktopProductVersion"] = hello["appVersion"]
+            assert hello["appVersion"] == MORROW_VERSION
             result["authenticatedHandshakeMs"] = round((time.perf_counter() - started) * 1000, 2)
         # Observe startup/idle before asking the app to create a task.
         result["externalBeforeDownload"] = sorted(external)

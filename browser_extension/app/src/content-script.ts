@@ -6,8 +6,11 @@ import {
   parseBypassShortcut,
 } from "./shared/bypass-shortcut";
 import {BYPASS_SHORTCUT_KEY} from "./background/constants";
+import {IS_STORE_BUILD, isAllowedResource} from "./shared/distribution";
 
-installCatCatchBridge();
+(function installVidFinoContent() {
+if (window.__gdPageMedia || (IS_STORE_BUILD && !isAllowedResource(location.href))) { return; }
+if (!IS_STORE_BUILD) { installCatCatchBridge(); }
 startMediaAttribution();
 
 function sendPagePoster(): void {
@@ -93,3 +96,4 @@ window.addEventListener("blur", () => {
     sendBypassState(false);
   }
 });
+})();

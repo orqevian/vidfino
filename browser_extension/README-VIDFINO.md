@@ -1,14 +1,15 @@
 # VidFino Extension 1.0.0
 
-Local desktop companion for VidFino. Compatible with Morrow Fetch 1.0.3+;
-VidFino 1.1.3 is the current Windows desktop release.
+Local desktop companion for VidFino. Use VidFino 1.1.4 to display the correct
+desktop product version. Internal engine compatibility remains separate.
 
 ## Install or update
 
 1. Extract the archive. Open `chrome://extensions` and enable Developer mode.
 2. Choose Load unpacked and select the extracted `VidFino-Extension-1.0.0`
    folder containing `manifest.json`.
-3. Open the desktop app. Click Pair app in the extension and approve in the app.
+3. Review and agree to the extension privacy notice. Open VidFino, click Pair app
+   in the extension and approve in the app.
 4. Reload existing video tabs. Play a video and use its download button,
    or right-click a link and choose Download with VidFino.
 
@@ -56,4 +57,14 @@ extension exception.
 
 The compact interface uses a single status line, flat text tabs and a short empty
 state. Connection labels fall back to existing locale strings if Chrome retains
-an older message cache until Reload. No permissions or download behavior changed.
+an older message cache until Reload.
+
+## Store companion and privacy
+
+The separate Chrome Store ZIP excludes cookie access, authentication headers,
+YouTube routes and advanced interception/recording/key-discovery scripts. It is
+prepared for review, not submitted or approved. Do not upload the local ZIP.
+Both editions require agreement before capture/page injection/pairing begins.
+Privacy policy: https://github.com/orqevian/vidfino/blob/main/PRIVACY.md
+Waiting downloads are serialized, retried and limited to 100 per browser session.
+New tasks are preserved when a queue flush is already running.

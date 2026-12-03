@@ -27,7 +27,7 @@ def setupEnvironment() -> None:
     sys.excepthook = _exceptionHook
 
     from app.config.cfg import cfg
-    from app.config.constants import VERSION
+    from app.config.constants import MORROW_VERSION
     from app.platform.hidden_subprocess import setupHiddenSubprocess
     from qfluentwidgets import qconfig
 
@@ -56,7 +56,7 @@ def setupEnvironment() -> None:
         font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
         QApplication.setFont(font)
 
-    logger.info("VidFino v{} launched", VERSION)
+    logger.info("VidFino v{} launched", MORROW_VERSION)
 
 
 def startApp(application: Application, primaryInstance: PrimaryInstance, isSilent: bool = False) -> None:

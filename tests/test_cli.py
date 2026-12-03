@@ -10,7 +10,7 @@ import pytest
 from PySide6.QtCore import QObject, Signal
 
 from app.cli import Cli
-from app.config.constants import VERSION
+from app.config.constants import MORROW_VERSION
 from app.platform import instance
 from app.platform.instance import Invocation
 from app.models.task import Task, TaskStatus
@@ -127,7 +127,7 @@ def test_version_replies_running_version(cli):
 
     [reply] = replies
     assert reply.exitCode == 0
-    assert reply.output == f"ghd (VidFino) {VERSION}"
+    assert reply.output == f"ghd (VidFino) {MORROW_VERSION}"
 
 
 async def test_wait_returns_when_task_completes(cli, engine):

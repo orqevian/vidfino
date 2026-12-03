@@ -189,6 +189,7 @@ def buildArgs() -> list[str]:
 
     dataArgs = [
         '--include-data-files=app/assets/resources.rcc=app/assets/resources.rcc',
+        '--include-data-files=product.json=product.json',
         f'--include-data-files="{QFW_RCC_PATH}=qfluentwidgets/_rc/resource.rcc"',
     ]
     excludeArgs = [f"--noinclude-dlls={path}" for path in PLATFORM_EXCLUDED_DLLS[sys.platform]]

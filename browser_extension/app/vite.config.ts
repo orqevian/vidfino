@@ -13,6 +13,7 @@ export default defineConfig({
   root: path.resolve(__dirname),
   publicDir: path.resolve(__dirname, "public"),
   plugins: [react()],
+  define: {__VIDFINO_STORE__: JSON.stringify(process.env.VIDFINO_STORE === "true")},
   build: {
     outDir,
     emptyOutDir: true,

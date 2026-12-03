@@ -1,8 +1,9 @@
 // Deterministic failure/backoff checks of the actual bridge, without browser profiles.
 import assert from "node:assert/strict";
-import {readFile, writeFile} from "node:fs/promises";
+import {readFile, writeFile, mkdir} from "node:fs/promises";
 import {resolve} from "node:path";
 import {build} from "../browser_extension/app/node_modules/esbuild/lib/main.js";
+await mkdir(resolve("verification"), {recursive: true});
 
 let now = 0, timerId = 0, sockets = [], timers = new Map(), behavior = "refused";
 const realNow = Date.now;

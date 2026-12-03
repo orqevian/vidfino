@@ -11,6 +11,7 @@ import {
 import {isCatCatchMedia} from "../shared/cat-catch";
 import type {Selection} from "../page-media/types";
 import {socialHeaders} from "../shared/social";
+import {IS_STORE_BUILD, isAllowedResource} from "../shared/distribution";
 import {
     BRIDGE_HEADER_SNAPSHOTS_KEY,
     BRIDGE_LAST_ACTIVE_TAB_KEY,
@@ -245,7 +246,7 @@ export function createResourceBridge(options: {
         const size = Number.parseInt(value.split("/")[1] ?? "", 10);
         contentRangeSize = Number.isFinite(size) && size > 0 ? size : contentRangeSize;
         meta.supportsRange = true;
-      } else if (name === "set-cookie") {
+      } else if (!IS_STORE_BUILD && name === "set-cookie") {
         const pair = value.split(";", 1)[0]?.trim() ?? "";
         const eqIndex = pair.indexOf("=");
         if (eqIndex > 0 && eqIndex < pair.length - 1) {
@@ -328,6 +329,7 @@ export function createResourceBridge(options: {
       extraHeaders?: Record<string, string>;
     },
   ) {
+    if (!isAllowedResource(url) || (IS_STORE_BUILD && pageUrl && !isAllowedResource(pageUrl))) { return; }
     const headerSnapshot = cache.headerSnapshotByUrl(url);
     const headers = {
       ...cache.headersForUrl(url, pageUrl || tab?.url || ""),
@@ -442,8 +444,11 @@ export function createResourceBridge(options: {
   }
 
   async function sendHttpResourceToDesktop(resource: Resource): Promise<CommandResult> {
+    if (!isAllowedResource(resource.url) || (IS_STORE_BUILD && resource.pageUrl && !isAllowedResource(resource.pageUrl))) {
+      return {ok: false, message: chrome.i18n.getMessage("storeUnsupported")};
+    }
     const spec = toResourceTaskOptions(resource);
-    const keys = keysForTab(resource.tabId);
+    const keys = IS_STORE_BUILD ? [] : keysForTab(resource.tabId);
     const payload = keys.length > 0 ? { ...spec, decryptionKeys: keys } : spec;
     try {
       const result = await options.sendDesktopRequest<CommandResult>({
@@ -540,6 +545,9 @@ export function createResourceBridge(options: {
   }
 
   async function downloadPageMedia(sender: chrome.runtime.MessageSender, payload: ClickPayload): Promise<CommandResult> {
+    if (IS_STORE_BUILD && !isAllowedResource(payload.href)) {
+      return {ok: false, message: chrome.i18n.getMessage("storeUnsupported")};
+    }
     const tabId = await tabIdForPageMessage(sender, payload.href);
     if (!tabId) {
       return { ok: false, message: chrome.i18n.getMessage("errorNoActiveTab") };
@@ -621,6 +629,10 @@ export function createResourceBridge(options: {
   }
 
   async function sendMergeResources(resources: Resource[]): Promise<CommandResult> {
+    if (resources.some(resource => !isAllowedResource(resource.url)
+      || (IS_STORE_BUILD && resource.pageUrl && !isAllowedResource(resource.pageUrl)))) {
+      return {ok: false, message: chrome.i18n.getMessage("storeUnsupported")};
+    }
     if (resources.length !== 2) {
       return { ok: false, message: chrome.i18n.getMessage("errorMergeRequiresTwoResources") };
     }

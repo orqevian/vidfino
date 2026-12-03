@@ -1,4 +1,5 @@
 import type {ScannedImage} from "../shared/types";
+import {IS_STORE_BUILD, isAllowedResource} from "../shared/distribution";
 
 const IMAGE_REFERER_RULE_ID = 9999;
 
@@ -71,11 +72,11 @@ async function setImageRefererRule(pageUrl: string): Promise<void> {
 
 export async function scanActiveTabImages(): Promise<ScannedImage[]> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id || !tab.url || !/^https?:/i.test(tab.url)) {
+  if (!tab?.id || !tab.url || !isAllowedResource(tab.url)) {
     return [];
   }
 
-  await setImageRefererRule(tab.url);
+  if (!IS_STORE_BUILD) { await setImageRefererRule(tab.url); }
 
   try {
     const results = await chrome.scripting.executeScript({

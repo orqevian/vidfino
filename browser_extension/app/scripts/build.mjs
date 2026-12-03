@@ -1,4 +1,4 @@
-import {access, cp, mkdir, readFile, writeFile} from "node:fs/promises";
+import {access, cp, mkdir, readFile, writeFile, rm} from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 
@@ -11,9 +11,23 @@ const upstreamDir = path.resolve(appRoot, "../upstream");
 const catchScriptDir = path.resolve(upstreamDir, "catch-script");
 const upstreamContentScript = path.resolve(upstreamDir, "js/content-script.js");
 const firefoxAddonId = "ghostdownloader@github.com";
+const isStore = process.argv.includes("--store");
+process.env.VIDFINO_STORE = isStore ? "true" : "false";
 const manifestTemplate = JSON.parse(
   await readFile(path.resolve(appRoot, "public/manifest.json"), "utf8"),
 );
+const product = JSON.parse(await readFile(path.resolve(appRoot, "../../product.json"), "utf8"));
+manifestTemplate.version = product.extensionVersion;
+manifestTemplate.homepage_url = product.website;
+// product.json is the only manually edited version source.
+await writeFile(path.resolve(appRoot, "public/manifest.json"), JSON.stringify(manifestTemplate, null, 2) + "\n");
+for (const filename of ["package.json", "package-lock.json"]) {
+  const file = path.resolve(appRoot, filename);
+  const metadata = JSON.parse(await readFile(file, "utf8"));
+  metadata.version = product.extensionVersion;
+  if (metadata.packages?.[""]) { metadata.packages[""].version = product.extensionVersion; }
+  await writeFile(file, JSON.stringify(metadata, null, 2) + "\n");
+}
 
 const buildTargets = {
   chromium: {
@@ -28,6 +42,11 @@ const buildTargets = {
 
 function createManifest(target) {
   const manifest = structuredClone(manifestTemplate);
+  delete manifest.content_scripts; // Registered only after explicit privacy consent.
+  manifest.host_permissions = ["http://*/*", "https://*/*"];
+  if (isStore) {
+    manifest.permissions = manifest.permissions.filter(p => !["cookies", "declarativeNetRequest", "tabs"].includes(p));
+  }
 
   if (target === "firefox") {
     manifest.background = {
@@ -68,20 +87,30 @@ try {
 }
 
 for (const [target, config] of Object.entries(buildTargets)) {
+  if (isStore && target !== "chromium") { continue; }
+  if (isStore) { config.outDir = path.resolve(appRoot, "../chromium-store"); }
   process.env.GD4B_BROWSER_TARGET = target;
+  const define = {__VIDFINO_STORE__: JSON.stringify(isStore)};
 
   await viteBuild({
     configFile: path.resolve(appRoot, "vite.config.ts"),
     mode: "production",
+    define,
     build: {
       outDir: config.outDir,
       emptyOutDir: true,
       target: config.runtimeTarget,
     },
   });
+  if (isStore) {
+    const generated = path.resolve(config.outDir, "catch-script");
+    if (path.dirname(generated) !== path.resolve(appRoot, "../chromium-store")) { throw new Error("Unexpected Store build path"); }
+    await rm(generated, {recursive: true, force: true});
+  }
 
   await esbuild({
     entryPoints: [path.resolve(appRoot, "src/background.ts")],
+    define,
     bundle: true,
     format: "esm",
     target: config.runtimeTarget,
@@ -91,6 +120,7 @@ for (const [target, config] of Object.entries(buildTargets)) {
 
   await esbuild({
     entryPoints: [path.resolve(appRoot, "src/content-script.ts")],
+    define,
     bundle: true,
     format: "iife",
     target: config.runtimeTarget,
@@ -100,17 +130,19 @@ for (const [target, config] of Object.entries(buildTargets)) {
 
   // GD3's own page-media probe (MAIN world) and download button (ISOLATED world). Authored
   // in TS under src/page-media — kept out of the vendored catch-script/ directory on purpose.
-  await esbuild({
+  if (!isStore) { await esbuild({
     entryPoints: [path.resolve(appRoot, "src/page-media/attribution/mse-probe.ts")],
+    define,
     bundle: true,
     format: "iife",
     target: config.runtimeTarget,
     platform: "browser",
     outfile: path.resolve(config.outDir, "page-media-probe.js"),
-  });
+  }); }
 
   await esbuild({
     entryPoints: [path.resolve(appRoot, "src/page-media/media-button/media-button.ts")],
+    define,
     bundle: true,
     format: "iife",
     target: config.runtimeTarget,
@@ -121,9 +153,12 @@ for (const [target, config] of Object.entries(buildTargets)) {
   await mkdir(config.outDir, { recursive: true });
   await cp(path.resolve(appRoot, "../../LICENSE"), path.resolve(config.outDir, "LICENSE"));
   await cp(path.resolve(appRoot, "../../LICENSES.html"), path.resolve(config.outDir, "LICENSES.html"));
+  await cp(path.resolve(appRoot, "../../PRIVACY.html"), path.resolve(config.outDir, "PRIVACY.html"));
   await cp(path.resolve(upstreamDir, "LICENSE"), path.resolve(config.outDir, "LICENSE-CAT-CATCH"));
-  await cp(catchScriptDir, path.resolve(config.outDir, "catch-script"), { recursive: true });
-  await cp(upstreamContentScript, path.resolve(config.outDir, "cat-catch-content-script.js"));
+  if (!isStore) {
+    await cp(catchScriptDir, path.resolve(config.outDir, "catch-script"), { recursive: true });
+    await cp(upstreamContentScript, path.resolve(config.outDir, "cat-catch-content-script.js"));
+  }
   await writeFile(
     path.resolve(config.outDir, "manifest.json"),
     `${JSON.stringify(createManifest(target), null, 2)}\n`,

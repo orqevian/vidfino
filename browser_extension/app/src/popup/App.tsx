@@ -11,6 +11,8 @@ import {SettingsPage} from "./pages/SettingsPage";
 import {ToastHost} from "./components/ToastHost";
 import {launchDesktop} from "./launch-desktop";
 import {usePopupBridge} from "./usePopupBridge";
+import {PrivacyGate} from "./components/PrivacyGate";
+import {IS_STORE_BUILD} from "../shared/distribution";
 
 const useStyles = makeStyles({
   root: {
@@ -31,7 +33,11 @@ const useStyles = makeStyles({
   },
 });
 
-export function App({
+export function App(props: {themePreference: ThemePreference; onThemePreferenceChange: (next: ThemePreference) => void}) {
+  return <PrivacyGate><ApprovedApp {...props} /></PrivacyGate>;
+}
+
+function ApprovedApp({
   themePreference,
   onThemePreferenceChange,
 }: {
@@ -85,7 +91,7 @@ export function App({
           />
         ) : null}
 
-        {currentView === "advanced" ? (
+        {!IS_STORE_BUILD && currentView === "advanced" ? (
           <AdvancedPage
             featureStates={bridge.featureStates}
             isFeatureBusy={bridge.isFeatureBusy}

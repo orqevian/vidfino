@@ -1,4 +1,5 @@
 import type {Resource} from "../shared/types";
+import {IS_STORE_BUILD, PUBLIC_REQUEST_HEADERS} from "../shared/distribution";
 import {
   HEADER_EXPIRATION_MS,
   HEADER_SNAPSHOT_LIMIT,
@@ -49,6 +50,7 @@ export function selectAllowedHeaders(headers: Record<string, string> | undefined
   const result: Record<string, string> = {};
   for (const [key, value] of Object.entries(headers ?? {})) {
     const name = key.trim().toLowerCase();
+    if (IS_STORE_BUILD && !PUBLIC_REQUEST_HEADERS.has(name)) { continue; }
     if (!name || HEADER_BLOCKLIST.has(name)) {
       continue;
     }

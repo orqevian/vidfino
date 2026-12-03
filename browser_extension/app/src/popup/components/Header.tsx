@@ -3,6 +3,7 @@ import {Button, makeStyles, Tab, TabList, tokens, Tooltip} from "@fluentui/react
 import {OpenRegular, SettingsRegular} from "@fluentui/react-icons";
 import type {DesktopConnectionState, PopupView} from "../../shared/types";
 import {ConnectionStatus} from "./ConnectionStatus";
+import {IS_STORE_BUILD} from "../../shared/distribution";
 
 const useStyles = makeStyles({
   root: {padding: "16px 16px 0", flexShrink: 0, backgroundColor: tokens.colorNeutralBackground1,
@@ -60,7 +61,7 @@ export function Header({currentView, connectionState, pendingTaskCount, onViewCh
       </div>
       <TabList data-popup-nav className={styles.nav} appearance="transparent" size="small" selectedValue={currentView}
         onTabSelect={(_event, data: SelectTabData) => onViewChange(data.value as PopupView)}>
-        {NAV_ITEMS.map(item => <Tab key={item.key} value={item.key}>{item.label}</Tab>)}
+        {NAV_ITEMS.filter(item => !IS_STORE_BUILD || item.key !== "advanced").map(item => <Tab key={item.key} value={item.key}>{item.label}</Tab>)}
       </TabList>
     </header>
   );

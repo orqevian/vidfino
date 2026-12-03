@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from app.config.cfg import cfg, currentHeaders, currentOutputFolder
-from app.config.constants import VERSION
+from app.config.constants import MORROW_VERSION
 from app.models.task import Task, TaskError, TaskOptions, TaskStatus, toTaskError
 from app.platform.instance import Invocation, Reply
 from app.platform.url_scheme import isLaunchUri, isWakeUri
@@ -59,7 +59,7 @@ def buildParser() -> CommandParser:
     parser = CommandParser(prog="ghd", description="Control VidFino from the terminal. "
                                                    "Starts it in the background if it is not running.",
                            epilog=OUTPUT_CONTRACT, formatter_class=RawDescriptionHelpFormatter)
-    parser.add_argument("--version", action="version", version=f"ghd (VidFino) {VERSION}")
+    parser.add_argument("--version", action="version", version=f"ghd (VidFino) {MORROW_VERSION}")
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
 
     add = commands.add_parser("add", help="add tasks and start them; prints task IDs")

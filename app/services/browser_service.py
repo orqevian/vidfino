@@ -14,7 +14,7 @@ from typing import Any, TYPE_CHECKING
 from loguru import logger
 
 from app.config.cfg import cfg, currentOutputFolder
-from app.config.constants import VERSION
+from app.config.constants import MORROW_VERSION
 from app.platform.filesystem import isExisting
 from app.services.websocket_stream import WebSocketStream, readHead
 from app.signal import Signal
@@ -434,7 +434,7 @@ class BrowserService:
         self._send(session, {
             "type": MessageType.HELLO_ACK,
             "protocolVersion": PROTOCOL_VERSION,
-            "appVersion": VERSION,
+            "appVersion": MORROW_VERSION,
             "capabilities": {
                 "taskSnapshots": True,
                 "taskActions": [a.value for a in TaskAction],

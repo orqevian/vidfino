@@ -1,4 +1,4 @@
-# VidFino 1.1.3 for Windows
+# VidFino 1.1.4 for Windows
 
 Website: https://vidfino.com
 
