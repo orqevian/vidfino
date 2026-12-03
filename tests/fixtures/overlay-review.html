@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Morrow overlay review</title>
+<style>body{margin:40px;font:16px sans-serif}.videos{display:flex;gap:30px}video{width:320px;height:180px;background:#164e48}#extra{position:absolute;top:20000px}</style>
+<button id="fullscreen" onclick="document.querySelector('.videos').requestFullscreen()">Fullscreen fixture</button>
+<button id="native-fullscreen" style="position:fixed;bottom:10px;left:10px" onclick="document.querySelector('#a').requestFullscreen()">Native fullscreen fixture</button>
+<div class="videos"><video id="a"></video><video id="b"></video></div><div id="extra"></div>
+<script>
+window.states={a:true,b:false}; window.sent=[]; window.rectReads=0;
+const originalRect=HTMLVideoElement.prototype.getBoundingClientRect;
+HTMLVideoElement.prototype.getBoundingClientRect=function(){window.rectReads++; return originalRect.call(this)};
+for(const video of document.querySelectorAll('video')){
+ Object.defineProperty(video,'paused',{get:()=>states[video.id]});
+ Object.defineProperty(video,'readyState',{value:4});
+}
+window.chrome={runtime:{sendMessage:async function(message,callback){if(callback){callback({enabled:true});return;} sent.push(message);return {ok:true}},onMessage:{addListener:()=>{}}},i18n:{getMessage:key=>key},storage:{local:{get:(_defaults,callback)=>callback({mediaButtonStyle:'standard'})},onChanged:{addListener:()=>{}}}};
+window.__gdPageMedia={selectMediaForElement:async media=>({kind:'selection',selection:{kind:'single',url:'https://example.test/'+media.id+'.mp4',formKind:'muxed'}})};
+</script>
+<script src="../../browser_extension/chromium/page-media-overlay.js"></script>

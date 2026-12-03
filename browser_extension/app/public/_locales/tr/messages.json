@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "VidFino"
+  },
+  "localConnected": { "message": "Connected to local app" },
+  "localPrivacyNote": { "message": "Links and authentication data used for downloads are sent to the paired app on this computer, not to VidFino servers." },
+  "openSourceNotice": { "message": "Based on Ghost Downloader and Cat Catch. Licensed under GPL-3.0. See THIRD-PARTY-NOTICES.md in this extension." }
+}
