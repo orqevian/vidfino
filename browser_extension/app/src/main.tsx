@@ -6,6 +6,11 @@ import {App} from "./popup/App";
 import {useThemePreference} from "./popup/useThemePreference";
 import "./index.css";
 
+// Action popups size their own viewport from their document. Percentage/vh caps
+// on that document feed the initial 25px viewport back into its preferred size.
+const isActionPopup = chrome.extension?.getViews?.({type: "popup"}).includes(window) ?? false;
+document.documentElement.dataset.surface = isActionPopup ? "popup" : "panel";
+
 function PopupRoot() {
   const { theme, themePreference, setThemePreference } = useThemePreference();
 

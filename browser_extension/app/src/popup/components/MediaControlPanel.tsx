@@ -1,3 +1,4 @@
+import {RangeSlider as Slider} from "./RangeSlider";
 import {
     Body1Strong,
     Button,
@@ -9,7 +10,6 @@ import {
     MessageBarBody,
     Dropdown,
     Option,
-    Slider,
 } from "@fluentui/react-components";
 import {
     ArrowClockwiseRegular,

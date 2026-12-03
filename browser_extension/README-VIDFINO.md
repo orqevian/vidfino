@@ -1,4 +1,4 @@
-# VidFino Extension 1.0.0
+# VidFino Extension 1.0.1
 
 Local desktop companion for VidFino. Use VidFino 1.1.4 to display the correct
 desktop product version. Internal engine compatibility remains separate.
@@ -6,7 +6,7 @@ desktop product version. Internal engine compatibility remains separate.
 ## Install or update
 
 1. Extract the archive. Open `chrome://extensions` and enable Developer mode.
-2. Choose Load unpacked and select the extracted `VidFino-Extension-1.0.0`
+2. Choose Load unpacked and select the extracted extension
    folder containing `manifest.json`.
 3. Review and agree to the extension privacy notice. Open VidFino, click Pair app
    in the extension and approve in the app.
@@ -68,3 +68,14 @@ Both editions require agreement before capture/page injection/pairing begins.
 Privacy policy: https://github.com/orqevian/vidfino/blob/main/PRIVACY.md
 Waiting downloads are serialized, retried and limited to 100 per browser session.
 New tasks are preserved when a queue flush is already running.
+
+## 1.0.1 popup and Reload fixes
+
+- Give the actual Chrome action popup an intrinsic 440 x 600 size; side panels
+  remain responsive. Avoid viewport-dependent caps during popup initialization.
+- Stop old content-script work after context invalidation; remove upstream
+  recursive heartbeat reconnects and handle stale-page messages safely.
+- Replace the deprecated slider styling with accessible range inputs.
+- Reload existing video tabs once after updating from an older extension to
+  remove scripts that were already running before this fix.
+- Desktop 1.1.4 remains compatible; product versions do not have to match.

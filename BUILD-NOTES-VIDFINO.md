@@ -4,6 +4,21 @@ Prepared locally on 2026-12-03. Product version 1.1.4, engine compatibility
 version 4.6.2, bundled extension 1.0.0. No Store submission performed.
 Public source: https://github.com/orqevian/vidfino (desktop and extension only).
 
+## Standalone companion 1.0.1
+
+- Fix native action popup sizing: the former viewport caps could shrink the
+  initial Chrome popup to 26 x 26 px. Popup sizing is now intrinsic 440 x 600;
+  panel/tab surfaces retain responsive viewport sizing.
+- Guard stale content contexts, stop their observers/listeners, remove the
+  upstream recursive heartbeat and prevent retired page bridges swallowing events.
+- Replace deprecated slider CSS with standard, labelled range inputs.
+- Actual unpacked Chrome tests passed for local and Store variants: initial
+  popup, privacy acceptance, Reload with an existing page, no captured JS
+  exceptions, public resource visible in the Resources UI, and popup reopened.
+- Desktop 1.1.4 does not need a matching extension version. Its existing ZIP
+  predates this standalone fix; use the latest separate companion release.
+- Reload existing video tabs once when upgrading from the older extension.
+
 ## 1.1.4 changes
 
 - product.json centralizes product, extension and engine compatibility versions.

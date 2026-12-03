@@ -1,3 +1,4 @@
+import {extensionAlive, onContextInvalidated, sendContentMessage, contentText} from "../../shared/content-runtime";
 /*
  * Morrow Fetch — "download this media" overlay (ISOLATED world).
  * A floating button that locates the active <video> and asks the page-media attribution
@@ -12,7 +13,7 @@ import {MEDIA_BUTTON_STYLE_KEY, type MediaButtonStyle} from "../../shared/types"
 
 declare global {
   interface Window {
-    MorrowFetchMediaButton?: { installed: boolean };
+    MorrowFetchMediaButton?: { installed: boolean; isAlive?: () => boolean };
   }
 }
 
@@ -34,9 +35,9 @@ const PHASE_ICONS: Record<Phase, string> = {
 const DISMISS_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="m2.09 2.22.06-.07a.5.5 0 0 1 .63-.06l.07.06L6 5.29l3.15-3.14a.5.5 0 1 1 .7.7L6.71 6l3.14 3.15c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L6 6.71 2.85 9.85a.5.5 0 0 1-.7-.7L5.29 6 2.15 2.85a.5.5 0 0 1-.06-.63l.06-.07z"/></svg>`;
 
 (function installMorrowFetchMediaButton() {
-  if (window.MorrowFetchMediaButton?.installed) { return; }
+  if (window.MorrowFetchMediaButton?.isAlive?.()) { return; }
   if (IS_STORE_BUILD && !isAllowedResource(location.href)) { return; }
-  if (!globalThis.chrome?.runtime?.sendMessage) { return; }
+  if (!extensionAlive()) { return; }
 
   const host = document.createElement("gd-media-button");
   const root = host.attachShadow({ mode: "open" });
@@ -230,11 +231,11 @@ const DISMISS_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="cu
             }
         </style>
         <div class="wrapper">
-            <button type="button" class="main" aria-label="${chrome.i18n.getMessage("downloadThisMedia")}">
+            <button type="button" class="main" aria-label="${contentText("downloadThisMedia")}">
                 <span class="icon"></span>
                 <span class="label"></span>
                 <span class="status"></span>
-            </button><button type="button" class="close" aria-label="${chrome.i18n.getMessage("cancel")}">${DISMISS_ICON}</button>
+            </button><button type="button" class="close" aria-label="${contentText("cancel")}">${DISMISS_ICON}</button>
             <div class="tooltip" role="tooltip" hidden></div>
         </div>
     `;
@@ -249,18 +250,19 @@ const DISMISS_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="cu
   let tooltipTarget: HTMLButtonElement | null = null;
 
   function tooltipText(): string {
-    if (tooltipTarget === closeBtn) { return chrome.i18n.getMessage("cancel"); }
+    if (tooltipTarget === closeBtn) { return contentText("cancel"); }
     if (style === "compact" && phase !== "idle") { return phaseText; }
-    return chrome.i18n.getMessage("sendCurrentMediaToMorrowFetch");
+    return contentText("sendCurrentMediaToMorrowFetch");
   }
 
   function render(): void {
+    if (!extensionAlive()) { return; }
     wrapper.dataset.style = style;
     wrapper.dataset.phase = phase;
     wrapper.classList.toggle("expanded", isErrorExpanded);
     button.disabled = phase === "busy";
     icon.innerHTML = style === "compact" ? PHASE_ICONS[phase] : PHASE_ICONS.idle;
-    label.textContent = phase === "busy" ? phaseText : chrome.i18n.getMessage("downloadThisMedia");
+    label.textContent = phase === "busy" ? phaseText : contentText("downloadThisMedia");
     status.textContent = phase === "sent" || phase === "failed" ? phaseText : "";
     tooltip.textContent = tooltipText();
     scheduleUpdate();
@@ -455,6 +457,7 @@ const DISMISS_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="cu
   }
 
   function onMouseMove(event: MouseEvent): void {
+    if (!extensionAlive()) { return; }
     if (dismissed || document.hidden || downloadInFlight || event.composedPath().includes(host)) { return; }
     lastMouseX = event.clientX;
     lastMouseY = event.clientY;
@@ -471,33 +474,35 @@ const DISMISS_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="cu
   }
 
   function scheduleUpdate(): void {
+    if (!extensionAlive()) { return; }
     if (updateQueued || !enabled || !isVisible || document.hidden) { return; }
     updateQueued = true;
     requestAnimationFrame(updatePosition);
   }
 
   async function downloadMedia(): Promise<void> {
+    if (!extensionAlive()) { return; }
     if (downloadInFlight) { return; }
     const media = targetMedia;
     if (!media?.isConnected) {
-      setPhase("failed", chrome.i18n.getMessage("errorNoMediaDetected"));
+      setPhase("failed", contentText("errorNoMediaDetected"));
       return;
     }
 
     const pageMedia = window.__gdPageMedia;
     if (!pageMedia?.selectMediaForElement) {
-      setPhase("failed", chrome.i18n.getMessage("errorExtensionNotReady"));
+      setPhase("failed", contentText("errorExtensionNotReady"));
       return;
     }
 
     downloadInFlight = true;
     const pageUrl = location.href;
     const pageTitle = document.title;
-    setPhase("busy", chrome.i18n.getMessage("resolving"));
+    setPhase("busy", contentText("resolving"));
 
     const onState = (next: VideoSessionState) => {
-      if (next === "waiting") { setPhase("busy", chrome.i18n.getMessage("waitingForResource")); }
-      else if (next === "resolving" || next === "dispatched") { setPhase("busy", chrome.i18n.getMessage("sending")); }
+      if (next === "waiting") { setPhase("busy", contentText("waitingForResource")); }
+      else if (next === "resolving" || next === "dispatched") { setPhase("busy", contentText("sending")); }
     };
 
     try {
@@ -513,14 +518,14 @@ const DISMISS_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="cu
         resolution = {kind: "selection", selection: {kind: "external", pageUrl: socialUrl}};
       }
       if (!resolution || resolution.kind === "refused") {
-        setPhase("failed", resolution?.message || chrome.i18n.getMessage("errorCannotLocateMedia"));
+        setPhase("failed", resolution?.message || contentText("errorCannotLocateMedia"));
         return;
       }
       if (resolution.kind !== "selection") {
-        setPhase("failed", chrome.i18n.getMessage("errorCannotLocateMedia"));
+        setPhase("failed", contentText("errorCannotLocateMedia"));
         return;
       }
-      const result = await chrome.runtime.sendMessage({
+      const result = await sendContentMessage({
         type: "page_download_media",
         selection: resolution.selection,
         href: pageUrl,
@@ -528,13 +533,13 @@ const DISMISS_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="cu
       });
       const ok = Boolean(result?.ok);
       if (ok) {
-        setPhase("sent", chrome.i18n.getMessage("sent"));
+        setPhase("sent", contentText("sent"));
       } else {
-        setPhase("failed", result?.message || chrome.i18n.getMessage("errorSendFailed"));
+        setPhase("failed", result?.message || contentText("errorSendFailed"));
       }
       pageMedia.markDispatchResult?.(media, ok, result?.message || "");
     } catch (error) {
-      const message = error instanceof Error ? error.message : chrome.i18n.getMessage("errorSendFailed");
+      const message = error instanceof Error ? error.message : contentText("errorSendFailed");
       setPhase("failed", message);
       pageMedia.markDispatchResult?.(media, false, message);
     } finally {
@@ -638,9 +643,9 @@ const DISMISS_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="cu
     sendResponse({ ok: true });
   });
 
-  chrome.runtime.sendMessage({ type: "page_media_button_state" }, (result) => {
-    const lastError = chrome.runtime.lastError;
-    if (!lastError && result?.enabled === false) {
+  void sendContentMessage({ type: "page_media_button_state" }).then(result => {
+    if (!extensionAlive()) { return; }
+    if (result?.enabled === false) {
       disableOverlay();
       return;
     }
@@ -658,9 +663,17 @@ const DISMISS_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="cu
     render();
   });
 
+  onContextInvalidated(() => {
+    disableOverlay();
+    clearTimeout(resetTimer);
+    clearTimeout(expandTimer);
+    clearTimeout(tooltipTimer);
+    if (window.MorrowFetchMediaButton?.isAlive === extensionAlive) { window.MorrowFetchMediaButton = undefined; }
+  });
   render();
 
   window.MorrowFetchMediaButton = {
     installed: true,
+    isAlive: extensionAlive,
   };
 })();

@@ -4,7 +4,7 @@ Status: packaged for review preparation, not submitted or approved.
 
 ## Artifact and single purpose
 
-Use **VidFino-Chrome-Store-1.0.0.zip**, built from `chromium-store`.
+Use **VidFino-Chrome-Store-1.0.1.zip**, built from `chromium-store`.
 Do not upload the local extension ZIP or the desktop's bundled extension.
 
 Single purpose: connect Chrome to the user's VidFino desktop app on the same
@@ -75,5 +75,5 @@ implemented.
 - Submit through the developer Dashboard and address review feedback.
 
 Build: `npm ci --prefix browser_extension/app`, then `npm run build:store --prefix
-browser_extension/app`. Keep the first Store version at 1.0.0 until submission;
+browser_extension/app`. An initial Store submission may use this patched 1.0.1 version;
 later Store uploads must increase the extension version.

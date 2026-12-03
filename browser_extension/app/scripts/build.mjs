@@ -157,7 +157,25 @@ for (const [target, config] of Object.entries(buildTargets)) {
   await cp(path.resolve(upstreamDir, "LICENSE"), path.resolve(config.outDir, "LICENSE-CAT-CATCH"));
   if (!isStore) {
     await cp(catchScriptDir, path.resolve(config.outDir, "catch-script"), { recursive: true });
-    await cp(upstreamContentScript, path.resolve(config.outDir, "cat-catch-content-script.js"));
+    const original = await readFile(upstreamContentScript, "utf8");
+    const heartbeat = /    \/\/ Heart Beat[\s\S]*?    function secToTime/;
+    if (!heartbeat.test(original)) { throw new Error("Review the updated upstream content lifecycle before building"); }
+    // VidFino modification: MV3 events/WebSocket already wake the worker. The
+    // upstream recursive heartbeat reconnects into invalid contexts on Reload.
+    const patched = original.replace(heartbeat, "    // VidFino: no recursive heartbeat port.\n    function secToTime")
+      .replaceAll("chrome.runtime.sendMessage(", "sendMessage(")
+      .replace('window.addEventListener("message", (event) => {', `window.addEventListener("message", (event) => {
+        try { if (!chrome.runtime?.id) { return; } } catch { return; }`)
+      .replace("(function () {", `(function () {
+    // VidFino: obsolete content contexts stop sending after extension Reload.
+    const sendMessage = (message) => {
+        try {
+            if (!chrome.runtime?.id) { return; }
+            const pending = chrome.runtime.sendMessage(message);
+            pending?.catch(() => {});
+        } catch { /* Extension context invalidated. */ }
+    };`);
+    await writeFile(path.resolve(config.outDir, "cat-catch-content-script.js"), patched);
   }
   await writeFile(
     path.resolve(config.outDir, "manifest.json"),

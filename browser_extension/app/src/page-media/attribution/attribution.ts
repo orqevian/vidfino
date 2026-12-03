@@ -1,3 +1,4 @@
+import {extensionAlive, onContextInvalidated, sendContentMessage, contentText} from "../../shared/content-runtime";
 import {isCatCatchMedia} from "../../shared/cat-catch";
 import {fileExtension, filenameFromUrl, mimeFromUrl} from "../../shared/utils";
 import {fbCdnDuration, instagramAssetId, isInstagramCdnUrl, isStreamUrl, matchClickedVideoById, urlIdHints} from "../resolution/url-classify";
@@ -64,7 +65,7 @@ function trySelect(ctx: ResolveContext, findUrlsByIdHint: FindUrlsByIdHint): Res
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`${LOG_PREFIX} strategy for ${ctx.pageUrl.hostname} threw`, error);
-    return { kind: "refused", message: chrome.i18n.getMessage("errorStrategyException", [message]) };
+    return { kind: "refused", message: contentText("errorStrategyException", [message]) };
   }
 }
 
@@ -131,10 +132,23 @@ class MediaAttribution {
     }
 
     window.addEventListener("message", this.onMessage);
+    onContextInvalidated(() => {
+      this.mutationObserver?.disconnect();
+      this.performanceObserver?.disconnect();
+      window.removeEventListener("message", this.onMessage);
+      for (const session of this.sessionsById.values()) {
+        this.notifyResolveListener(session, "refused", "");
+        this.ledger.release(session.id);
+      }
+      this.sessionsById.clear();
+      if (window.__gdPageMedia?.isAlive === extensionAlive) { window.__gdPageMedia = undefined; }
+      attributionInstance = null;
+    });
     console.log(`${LOG_PREFIX} attribution started in frame ${location.href}`);
   }
 
   private onMutations = (mutations: MutationRecord[]): void => {
+    if (!extensionAlive()) { return; }
     for (const mutation of mutations) {
       mutation.addedNodes.forEach((node) => {
         if (node instanceof HTMLMediaElement) {
@@ -166,6 +180,7 @@ class MediaAttribution {
   }
 
   private onMediaLoadStart(element: HTMLMediaElement): void {
+    if (!extensionAlive()) { return; }
     const src = element.currentSrc || element.src || "";
     if (!src && !element.srcObject) { return; }
     const existing = this.sessionsByElement.get(element);
@@ -180,6 +195,7 @@ class MediaAttribution {
   }
 
   private onMediaLoadedMetadata(element: HTMLMediaElement): void {
+    if (!extensionAlive()) { return; }
     let session = this.sessionsByElement.get(element);
     if (!session) {
       const src = element.currentSrc || element.src || "";
@@ -194,6 +210,7 @@ class MediaAttribution {
   }
 
   private onMediaDurationChange(element: HTMLMediaElement): void {
+    if (!extensionAlive()) { return; }
     const session = this.sessionsByElement.get(element);
     if (!session) { return; }
     this.emitMediaMetadata(element, session);
@@ -206,7 +223,7 @@ class MediaAttribution {
     }
     if (tracks.length === 0) { return; }
     try {
-      chrome.runtime.sendMessage({
+      sendContentMessage({
         type: "media_metadata",
         tracks,
         duration: Number.isFinite(element.duration) ? element.duration : 0,
@@ -218,12 +235,13 @@ class MediaAttribution {
   }
 
   private onMediaEmptied(element: HTMLMediaElement): void {
+    if (!extensionAlive()) { return; }
     const previous = this.sessionsByElement.get(element);
     if (!previous) { return; }
     console.log(`${LOG_PREFIX} ${previous.id} emptied — releasing`);
 
     // Unblock any inflight click before teardown, otherwise it sits orphaned for 8s.
-    this.notifyResolveListener(previous, "refused", chrome.i18n.getMessage("mediaReleased"));
+    this.notifyResolveListener(previous, "refused", contentText("mediaReleased"));
 
     // Without release, Douyin/X feeds accumulate one session per swipe forever.
     this.ledger.release(previous.id);
@@ -461,6 +479,7 @@ class MediaAttribution {
   }
 
   private onMessage = (event: MessageEvent): void => {
+    if (!extensionAlive()) { return; }
     if (isMediaSignal(event.data)) {
       this.onSignal(event.data);
     }
@@ -554,6 +573,7 @@ class MediaAttribution {
   }
 
   private onResourceTimingEntries = (list: PerformanceObserverEntryList): void => {
+    if (!extensionAlive()) { return; }
     for (const entry of list.getEntries() as PerformanceResourceTiming[]) {
       // Main-thread fetch and XHR are already observed with true HTTP status by mse-probe.ts;
       // skipping them here keeps cross-origin 403s (whose responseStatus is 0 without CORS) out.
@@ -684,11 +704,11 @@ class MediaAttribution {
     onStateChange?: ResolveStateListener,
   ): Promise<Resolution> {
     if (!element) {
-      return { kind: "refused", message: chrome.i18n.getMessage("errorMediaSourceUnrecognized") };
+      return { kind: "refused", message: contentText("errorMediaSourceUnrecognized") };
     }
     const session = this.sessionsByElement.get(element);
     if (!session) {
-      return { kind: "refused", message: chrome.i18n.getMessage("errorMediaSourceUnrecognized") };
+      return { kind: "refused", message: contentText("errorMediaSourceUnrecognized") };
     }
 
     const hasStream = [...session.attributedUrls.entries()].some(
@@ -748,7 +768,7 @@ class MediaAttribution {
       });
 
       const timer = setTimeout(() => {
-        finish({ kind: "refused", message: chrome.i18n.getMessage("waitedTimeout", [lastPendingReason, String(Math.round(WAIT_FOR_TIMEOUT_MS / 1000))]) });
+        finish({ kind: "refused", message: contentText("waitedTimeout", [lastPendingReason, String(Math.round(WAIT_FOR_TIMEOUT_MS / 1000))]) });
       }, WAIT_FOR_TIMEOUT_MS);
     });
   }
@@ -791,7 +811,7 @@ class MediaAttribution {
     };
 
     try {
-      const response = await chrome.runtime.sendMessage({ type: "request_tab_video_resources" });
+      const response = await sendContentMessage({ type: "request_tab_video_resources" });
       if (Array.isArray(response?.urls)) {
         for (const entry of response.urls) { addUrl(entry.url, entry.mime || "", entry.capturedAt || now); }
       }
@@ -845,6 +865,7 @@ class MediaAttribution {
 declare global {
   interface Window {
     __gdPageMedia?: {
+      isAlive?(): boolean;
       attributedUrlsForElement(element: HTMLMediaElement | null): string[];
       selectMediaForElement(
         element: HTMLMediaElement | null,
@@ -863,6 +884,7 @@ export function startMediaAttribution(): void {
   attributionInstance = new MediaAttribution();
   attributionInstance.start();
   window.__gdPageMedia = {
+    isAlive: extensionAlive,
     attributedUrlsForElement: (element) => attributionInstance?.attributedUrlsFor(element) ?? [],
     selectMediaForElement: (element, hints, onStateChange) =>
      attributionInstance?.selectMediaForElement(element, hints, onStateChange) ?? Promise.resolve({ kind: "refused" as const, message: "attribution not ready" }),

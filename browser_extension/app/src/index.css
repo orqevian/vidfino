@@ -10,9 +10,7 @@ body {
 
 body {
   width: 440px;
-  max-width: 100%;
   height: 600px;
-  max-height: 100vh;
   min-height: 0;
   overflow: hidden;
 }
@@ -31,8 +29,14 @@ textarea {
 }
 
 body { font-family: "Segoe UI", Arial, sans-serif; }
-@media (min-height: 601px) { body { height: 100vh; } }
+html[data-surface="panel"] body { width: 100%; height: 100vh; }
 button { touch-action: manipulation; }
+.vidfino-range { appearance: none; -webkit-appearance: none; background: transparent; width: 100%; min-width: 0; height: 20px; margin: 0; cursor: pointer; }
+.vidfino-range:disabled { opacity: .45; cursor: default; }
+.vidfino-range::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--colorNeutralStroke1); }
+.vidfino-range::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--colorBrandBackground); border: 2px solid var(--colorNeutralBackground1); }
+.vidfino-range::-moz-range-track { height: 4px; border-radius: 999px; background: var(--colorNeutralStroke1); }
+.vidfino-range::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--colorBrandBackground); border: 2px solid var(--colorNeutralBackground1); }
 * { scrollbar-width: thin; }
 .gd4b-provider { -webkit-font-smoothing: antialiased; }
 .gd4b-provider button { transition: background-color 120ms ease, border-color 120ms ease; }

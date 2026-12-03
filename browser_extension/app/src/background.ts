@@ -615,7 +615,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     sendResponse({ok: false, message: chrome.i18n.getMessage("privacyRequired")});
     return false;
   }
-  if (IS_STORE_BUILD && sender.tab?.url && !isAllowedResource(sender.tab.url)) { return; }
+  const isOwnSurface = sender.id === chrome.runtime.id && sender.url?.startsWith(chrome.runtime.getURL(""));
+  if (IS_STORE_BUILD && !isOwnSurface && sender.tab?.url && !isAllowedResource(sender.tab.url)) { return; }
 
   if (message.Message === "addMedia" && typeof message.url === "string") {
     void resourceBridge.capturePageResource(sender, {

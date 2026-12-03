@@ -7,11 +7,14 @@ import {
 } from "./shared/bypass-shortcut";
 import {BYPASS_SHORTCUT_KEY} from "./background/constants";
 import {IS_STORE_BUILD, isAllowedResource} from "./shared/distribution";
+import {extensionAlive, onContextInvalidated, sendContentMessage} from "./shared/content-runtime";
 
 (function installVidFinoContent() {
-if (window.__gdPageMedia || (IS_STORE_BUILD && !isAllowedResource(location.href))) { return; }
+if (!extensionAlive() || window.__gdPageMedia?.isAlive?.() || (IS_STORE_BUILD && !isAllowedResource(location.href))) { return; }
 if (!IS_STORE_BUILD) { installCatCatchBridge(); }
 startMediaAttribution();
+const lifecycle = new AbortController();
+onContextInvalidated(() => lifecycle.abort());
 
 function sendPagePoster(): void {
   const ogImage = document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content?.trim();
@@ -29,7 +32,7 @@ function sendPagePoster(): void {
       if (!ctx) { return; }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
-      chrome.runtime.sendMessage({ type: "page_poster", posterUrl: dataUrl });
+      void sendContentMessage({ type: "page_poster", posterUrl: dataUrl });
     } catch {
       // Tainted canvas on cross-origin images without CORS — silent fallback.
     }
@@ -66,17 +69,19 @@ function shortcutMatchesEvent(event: KeyboardEvent): boolean {
 }
 
 function sendBypassState(pressed: boolean): void {
-  chrome.runtime.sendMessage({ type: "bypass_key_state", pressed });
+  void sendContentMessage({ type: "bypass_key_state", pressed });
 }
 
 document.addEventListener("keydown", (event) => {
+  if (!extensionAlive()) { return; }
   if (!isBypassHeld && shortcutMatchesEvent(event)) {
     isBypassHeld = true;
     sendBypassState(true);
   }
-}, true);
+}, {capture: true, signal: lifecycle.signal});
 
 document.addEventListener("keyup", (event) => {
+  if (!extensionAlive()) { return; }
   if (!isBypassHeld) return;
   const isModifierReleased =
     (bypassShortcut.ctrlKey && !event.ctrlKey) ||
@@ -88,12 +93,13 @@ document.addEventListener("keyup", (event) => {
     isBypassHeld = false;
     sendBypassState(false);
   }
-}, true);
+}, {capture: true, signal: lifecycle.signal});
 
 window.addEventListener("blur", () => {
+  if (!extensionAlive()) { return; }
   if (isBypassHeld) {
     isBypassHeld = false;
     sendBypassState(false);
   }
-});
+}, {signal: lifecycle.signal});
 })();

@@ -1,4 +1,5 @@
-import {Badge, Button, Caption1, Card, Dropdown, Option, makeStyles, Slider} from "@fluentui/react-components";
+import {Badge, Button, Caption1, Card, Dropdown, Option, makeStyles} from "@fluentui/react-components";
+import {RangeSlider as Slider} from "../components/RangeSlider";
 import {
     ArrowDownloadRegular,
     ArrowSortDownRegular,
@@ -303,6 +304,7 @@ export function ImagesPage({
             <Caption1 className={styles.sliderLabel}>{chrome.i18n.getMessage("filterWidthLabel")}</Caption1>
             <Slider
               className={styles.slider}
+              aria-label={chrome.i18n.getMessage("filterWidthLabel")}
               max={maxWidth}
               min={0}
               size="small"
@@ -315,6 +317,7 @@ export function ImagesPage({
             <Caption1 className={styles.sliderLabel}>{chrome.i18n.getMessage("filterHeightLabel")}</Caption1>
             <Slider
               className={styles.slider}
+              aria-label={chrome.i18n.getMessage("filterHeightLabel")}
               max={maxHeight}
               min={0}
               size="small"
